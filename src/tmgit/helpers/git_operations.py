@@ -72,10 +72,11 @@ def sync_repo(repo_path: str, current: bool = False):
     try:
         if not current:
             main_branch = _find_main(repo_path)
-            checkout = _execute(["git", "checkout", main_branch], work_dir=repo_path)
-            print("[green]SUCCESS:[/green] checkout to main") if checkout.returncode == 0 else print(
-                "[red]ERROR:[/red] failed checkout", checkout.stderr
-            )
+            if _find_current(repo_path) != main_branch:
+                checkout = _execute(["git", "checkout", main_branch], work_dir=repo_path)
+                print("[green]SUCCESS:[/green] checkout to main") if checkout.returncode == 0 else print(
+                    "[red]ERROR:[/red] failed checkout", checkout.stderr
+                )
             result = _execute(["git", "pull", "origin", main_branch], work_dir=repo_path)
         else:
             result = _execute(["git", "pull", "origin", "HEAD"], work_dir=repo_path)
