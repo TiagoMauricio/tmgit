@@ -27,6 +27,23 @@ If you’d like to improve `tmgit`:
 3. Commit your changes
 4. Open a pull request
 
+### Running the tests
+
+With uv and Git on your PATH, run this from the repository root.
+
+```bash
+make test
+```
+
+The target uses uv to set up the project environment with Python 3.14 and
+the locked development dependencies, including pytest. No activation is needed.
+Without Make, run `uv run --locked python -m pytest tests` directly.
+To run just the send tests, use `uv run --locked python -m pytest tests/test_send.py`.
+
+Pytest discovers the existing `unittest` cases. You can also run them with
+`uv run --locked python -m unittest discover -s tests`. The send tests use a temporary Git
+repository and mock commits and pushes. No remote or credentials are needed.
+
 ---
 
 ## License

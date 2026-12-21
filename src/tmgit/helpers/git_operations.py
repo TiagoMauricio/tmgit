@@ -91,5 +91,10 @@ def sync_repo(repo_path: str, current: bool = False):
 def send(message):
     _check_if_git(str(Path.cwd()))
     if message:
+        # Match commit -a: staged additions count, untracked files do not.
+        status = _execute(["git", "status", "--porcelain", "--untracked-files=no"])
+        if not status.stdout.strip():
+            print("[yellow]Nothing to commit.[/yellow] Run tmgit send to push existing commits.")
+            return
         _commit_current(message)
     return _execute(["git", "push", "origin", "HEAD"])

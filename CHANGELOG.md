@@ -1,6 +1,10 @@
 # Changelog
 
 
+## Unreleased
+
+- `tmgit send -m` now explains how to push existing commits when there are no tracked changes, including when only untracked files are present.
+
 ## 0.3.0 - 2026-07-03
 
 - Added a Changelog file
