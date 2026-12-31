@@ -22,7 +22,7 @@ def ws(name: str):
         ws_location = config[name]
         if not Path(ws_location).is_absolute():
             # Verify and reject relative directories.
-            err_console.print(f"ERROR: {repo_path} is not a absolute directory.")
+            print(f"[red]ERROR:[/red] {ws_location} is not an absolute directory.")
             exit(1)
         repo_list = subprocess.run(
             ["find", ws_location, "-maxdepth", "1", "-type", "d"],
