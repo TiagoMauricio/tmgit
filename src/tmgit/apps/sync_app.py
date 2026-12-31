@@ -22,7 +22,7 @@ def ws(name: str):
         ws_location = config[name]
         if not Path(ws_location).is_absolute():
             # Verify and reject relative directories.
-            print(f"[red]ERROR:[/red] {ws_location} is not an absolute directory.")
+            print(f"[red]ERROR:[/red] {ws_location} is not an absolute path. Please provide an absolute path to configure the workspace.")
             exit(1)
         repo_list = subprocess.run(
             ["find", ws_location, "-maxdepth", "1", "-type", "d"],
