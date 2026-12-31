@@ -3,7 +3,6 @@ import subprocess
 from pathlib import Path
 from typer import Typer
 from rich import print
-from os.path import isabs
 
 from tmgit.apps.config import load_config
 from tmgit.helpers.constants import HELP_SYNC_CURRENT, HELP_SYNC_REPO, HELP_SYNC_WS
@@ -21,9 +20,9 @@ def ws(name: str):
     config = load_config()
     if name in config:
         ws_location = config[name]
-        if not isabs(ws_location):
+        if not Path(ws_location).is_absolute():
             # Verify and reject relative directories.
-            err_console.print(f"ERROR: {ws_location} is not a absolute directory.")
+            err_console.print(f"ERROR: {repo_path} is not a absolute directory.")
             exit(1)
         repo_list = subprocess.run(
             ["find", ws_location, "-maxdepth", "1", "-type", "d"],
