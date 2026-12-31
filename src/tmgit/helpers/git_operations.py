@@ -57,11 +57,16 @@ def _commit_current(message: str):
     return _execute(["git", "commit", "-am", message])
 
 
+def _fetch(repo_path: str):
+    return _execute(["git", "fetch", "origin"], work_dir=repo_path)
+
+
 def _pull_current(repo_path: str):
     current_branch = _find_current(repo_path)
     if not current_branch:
         err_console.print("[yellow]Cannot sync the current branch with a detached HEAD.[/yellow]")
         raise ExecutionError
+    _fetch(repo_path)
     return _execute(["git", "pull", "origin", current_branch], work_dir=repo_path)
 
 
@@ -79,6 +84,7 @@ def sync_repo(repo_path: str, current: bool = False):
     # TODO: fetch output and send to file log
     try:
         if not current:
+            _fetch(repo_path)
             main_branch = _find_main(repo_path)
             checkout = _execute(["git", "checkout", main_branch], work_dir=repo_path)
             print("[green]SUCCESS:[/green] checkout to main") if checkout.returncode == 0 else print(
