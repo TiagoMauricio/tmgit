@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
 
-from os import path as os_path
 import typer
 from platformdirs import PlatformDirs
 from rich import print
