@@ -50,7 +50,7 @@ def show():
 def add(name: str, path: Path):
     if not path.is_absolute():
         # Verify and reject relative directories.
-        err_console.print(f"ERROR: {path} is not a absolute directory.")
+        print(f"[red]ERROR:[/red] {path} is not an absolute directory.")
         exit(1)
     if not path.exists():
         print(f"[red]ERROR:[/red] Workspace directory '{path}' does not exist.")
@@ -88,7 +88,7 @@ def edit(name: str, path: Path):
         exit(1)
     if not path.is_absolute():
         # Verify and reject relative directories.
-        err_console.print(f"ERROR: {str(path)} is not a absolute directory.")
+        print(f"[red]ERROR:[/red] {path} is not an absolute directory.")
         exit(1)
     config[name] = str(path)
     _save_config(config)
