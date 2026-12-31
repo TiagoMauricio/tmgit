@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from os import path as os_path
 import typer
 from platformdirs import PlatformDirs
 from rich import print
@@ -48,6 +49,10 @@ def show():
 
 @app.command()
 def add(name: str, path: Path):
+    if not Path(path).is_absolute(path):
+        # Verify and reject relative directories.
+        err_console.print(f"ERROR: {path} is not a absolute directory.")
+        exit(1)
     if not path.exists():
         print(f"[red]ERROR:[/red] Workspace directory '{path}' does not exist.")
         exit(1)
@@ -81,6 +86,10 @@ def edit(name: str, path: Path):
         err_console.print(
             f"[red]ERROR:[/red] Workspace {name} it not configured. Use 'tmgit config add NAME PATH' to configure."
         )
+        exit(1)
+    if not Path(str(path)).is_absolute():
+        # Verify and reject relative directories.
+        err_console.print(f"ERROR: {str(path)} is not a absolute directory.")
         exit(1)
     config[name] = str(path)
     _save_config(config)
