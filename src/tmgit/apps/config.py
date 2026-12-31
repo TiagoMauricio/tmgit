@@ -49,7 +49,7 @@ def show():
 
 @app.command()
 def add(name: str, path: Path):
-    if not Path(path).is_absolute(path):
+    if not path.is_absolute():
         # Verify and reject relative directories.
         err_console.print(f"ERROR: {path} is not a absolute directory.")
         exit(1)
@@ -87,7 +87,7 @@ def edit(name: str, path: Path):
             f"[red]ERROR:[/red] Workspace {name} it not configured. Use 'tmgit config add NAME PATH' to configure."
         )
         exit(1)
-    if not Path(str(path)).is_absolute():
+    if not path.is_absolute():
         # Verify and reject relative directories.
         err_console.print(f"ERROR: {str(path)} is not a absolute directory.")
         exit(1)
