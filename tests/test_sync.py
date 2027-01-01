@@ -1,4 +1,6 @@
+import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,3 +30,43 @@ class SyncTests(unittest.TestCase):
                 git.sync_repo(repo, current=True)
 
             execute.assert_not_called()
+
+    def test_sync_repo_uses_full_remote_default_branch_name(self):
+        for branch in ("trunk", "release/stable", "teams/platform/stable"):
+            with self.subTest(branch=branch), tempfile.TemporaryDirectory() as root:
+                root = Path(root)
+                origin = root / "origin"
+                local = root / "local"
+                subprocess.run(["git", "init", "-q", "-b", branch, origin], check=True)
+
+                def run_git(*args, cwd):
+                    return subprocess.run(
+                        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+                    ).stdout.strip()
+
+                run_git("config", "user.name", "Sync Test", cwd=origin)
+                run_git("config", "user.email", "sync@example.invalid", cwd=origin)
+                (origin / "data.txt").write_text("initial\n")
+                run_git("add", "data.txt", cwd=origin)
+                run_git("commit", "-m", "initial", cwd=origin)
+                run_git("clone", str(origin), str(local), cwd=root)
+                run_git("switch", "-c", "feature", cwd=local)
+                (origin / "data.txt").write_text("updated\n")
+                run_git("commit", "-am", "update", cwd=origin)
+
+                result = subprocess.run(
+                    [sys.executable, "-m", "tmgit.main", "sync", "repo"],
+                    cwd=local,
+                    env={
+                        **os.environ,
+                        "HOME": str(root / "home"),
+                        "XDG_CONFIG_HOME": str(root / "config"),
+                        "APPDATA": str(root / "appdata"),
+                    },
+                    capture_output=True,
+                    text=True,
+                )
+
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(run_git("branch", "--show-current", cwd=local), branch)
+                self.assertEqual((local / "data.txt").read_text(), "updated\n")
