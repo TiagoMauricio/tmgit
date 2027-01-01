@@ -53,9 +53,7 @@ def add(name: str, path: Path):
     if not path.is_absolute():
         # Verify and reject relative directories.
         print(f"[red]ERROR:[/red] {path} is not an absolute path. Please provide an absolute path to configure the workspace.")
-        exit(1)
-    if not path.exists():
-        ensure_workspace_dir(path)
+    ensure_workspace_dir(path)
     config = load_config()
     config[name] = str(path)
     _save_config(config)
@@ -79,9 +77,7 @@ def remove(name: str):
 @app.command()
 def edit(name: str, path: Path):
     config = load_config()
-    if not path.exists():
-        ensure_workspace_dir(path)
-        exit(1)
+    ensure_workspace_dir(path)
     elif name not in config:
         err_console.print(
             f"[red]ERROR:[/red] Workspace {name} it not configured. Use 'tmgit config add NAME PATH' to configure."
