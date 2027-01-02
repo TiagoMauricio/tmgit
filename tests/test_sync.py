@@ -2,7 +2,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from tmgit.helpers import git_operations as git
 
@@ -15,8 +15,45 @@ class SyncTests(unittest.TestCase):
                 execute.return_value.returncode = 0
                 git.sync_repo(repo, current=True)
 
-            execute.assert_called_once_with(
-                ["git", "pull", "origin", "feature/example"], work_dir=repo
+            self.assertEqual(
+                execute.call_args_list,
+                [
+                    call(["git", "fetch", "origin"], work_dir=repo),
+                    call(
+                        ["git", "pull", "origin", "feature/example"], work_dir=repo
+                    ),
+                ],
+            )
+
+    def test_sync_repo_fetches_before_checking_out_and_pulling_main(self):
+        with tempfile.TemporaryDirectory() as repo:
+            Path(repo, ".git").mkdir()
+            with patch.object(git, "_find_main", return_value="main"), patch.object(
+                git, "_execute"
+            ) as execute:
+                execute.return_value.returncode = 0
+                git.sync_repo(repo)
+
+            self.assertEqual(
+                [call.args[0] for call in execute.call_args_list],
+                [
+                    ["git", "fetch", "origin"],
+                    ["git", "checkout", "main"],
+                    ["git", "pull", "origin", "main"],
+                ],
+            )
+
+    def test_fetch_failure_skips_the_repository(self):
+        with tempfile.TemporaryDirectory() as repo:
+            Path(repo, ".git").mkdir()
+            with patch.object(
+                git, "_execute", side_effect=git.ExecutionError
+            ) as execute:
+                git.sync_repo(repo)
+
+            self.assertEqual(
+                [call.args[0] for call in execute.call_args_list],
+                [["git", "fetch", "origin"]],
             )
 
     def test_detached_head_does_not_pull_the_remote_default(self):
