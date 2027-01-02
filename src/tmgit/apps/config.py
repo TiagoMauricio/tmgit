@@ -77,12 +77,12 @@ def remove(name: str):
 @app.command()
 def edit(name: str, path: Path):
     config = load_config()
-    ensure_workspace_dir(path)
-    elif name not in config:
+    if name not in config:
         err_console.print(
             f"[red]ERROR:[/red] Workspace {name} it not configured. Use 'tmgit config add NAME PATH' to configure."
         )
         exit(1)
+    ensure_workspace_dir(path)
     if not path.is_absolute():
         # Verify and reject relative directories.
         print(f"[red]ERROR:[/red] {path} is not an absolute path. Please provide an absolute path to configure the workspace.")
