@@ -7,6 +7,8 @@ from rich import print
 from rich.console import Console
 from rich.table import Table
 
+from tmgit.helpers.path_utils import ensure_workspace_dir
+
 DEFAULT_GIT_DIR = Path.home() / "git"
 CONFIG_FILE_NAME = "config.json"
 CONFIG_DIR = Path(PlatformDirs("tmgit").user_config_dir)
@@ -51,10 +53,7 @@ def add(name: str, path: Path):
     if not path.is_absolute():
         # Verify and reject relative directories.
         print(f"[red]ERROR:[/red] {path} is not an absolute path. Please provide an absolute path to configure the workspace.")
-        exit(1)
-    if not path.exists():
-        print(f"[red]ERROR:[/red] Workspace directory '{path}' does not exist.")
-        exit(1)
+    ensure_workspace_dir(path)
     config = load_config()
     config[name] = str(path)
     _save_config(config)
@@ -78,14 +77,12 @@ def remove(name: str):
 @app.command()
 def edit(name: str, path: Path):
     config = load_config()
-    if not path.exists():
-        print(f"[red]ERROR:[/red] Workspace directory '{path}' does not exist.")
-        exit(1)
-    elif name not in config:
+    if name not in config:
         err_console.print(
             f"[red]ERROR:[/red] Workspace {name} it not configured. Use 'tmgit config add NAME PATH' to configure."
         )
         exit(1)
+    ensure_workspace_dir(path)
     if not path.is_absolute():
         # Verify and reject relative directories.
         print(f"[red]ERROR:[/red] {path} is not an absolute path. Please provide an absolute path to configure the workspace.")
