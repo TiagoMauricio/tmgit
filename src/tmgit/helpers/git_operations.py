@@ -71,17 +71,17 @@ def sync_current():
     return _pull_current(repo_path)
 
 
-def sync_repo(repo_path: str, current: bool = False):
+def sync_repo(repo_path: str, current: bool = False, *, log=print):
     if not Path(repo_path).is_dir():
         raise IsNotDirectory(f"Provided path {repo_path} is not a directory.")
     _check_if_git(repo_path)
-    print(f"INFO: Synching repo: {repo_path}")
+    log(f"INFO: Synching repo: {repo_path}")
     # TODO: fetch output and send to file log
     try:
         if not current:
             main_branch = _find_main(repo_path)
             checkout = _execute(["git", "checkout", main_branch], work_dir=repo_path)
-            print("[green]SUCCESS:[/green] checkout to main") if checkout.returncode == 0 else print(
+            log("[green]SUCCESS:[/green] checkout to main") if checkout.returncode == 0 else log(
                 "[red]ERROR:[/red] failed checkout", checkout.stderr
             )
             result = _execute(["git", "pull", "origin", main_branch], work_dir=repo_path)
@@ -90,10 +90,10 @@ def sync_repo(repo_path: str, current: bool = False):
         if result.returncode != 0:
             raise ExecutionError(result.stderr)
         else:
-            print("[green]SUCCESS:[/green] Repo was synched")
+            log("[green]SUCCESS:[/green] Repo was synched")
 
     except ExecutionError:
-        print(f"[yellow]WARNING:[/yellow] Skipping: {repo_path}")
+        log(f"[yellow]WARNING:[/yellow] Skipping: {repo_path}")
 
 
 def send(message):
