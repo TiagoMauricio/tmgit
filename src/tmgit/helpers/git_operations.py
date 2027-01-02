@@ -47,10 +47,10 @@ def _find_current(repo_dir: str | None = None):
 
 def _find_main(repo_dir: str | None = None):
     result = _execute(
-        ["git", "symbolic-ref", "refs/remotes/origin/HEAD", "--short"],
+        ["git", "symbolic-ref", "refs/remotes/origin/HEAD"],
         work_dir=repo_dir,
     )
-    return result.stdout.split("/")[1].strip()
+    return result.stdout.strip().removeprefix("refs/remotes/origin/")
 
 
 def _commit_current(message: str):
