@@ -1,8 +1,10 @@
 import subprocess
+import sys
 from pathlib import Path
 
 from rich import print
 from rich.console import Console
+from typer import secho
 
 from tmgit.helpers.exceptions import ExecutionError, IsNotDirectory, IsNotGitRepository
 
@@ -19,7 +21,11 @@ def _execute(command_list: list, work_dir: str | None = str(Path.cwd())):
         # print(result.stdout)
         return result
     else:
-        err_console.print(f"[red]{result.stderr}[/red]")
+        if result.stderr:
+            secho(
+                result.stderr, err=True, fg="red", nl=not result.stderr.endswith("\n"),
+                file=sys.stderr if sys.stderr.isatty() else err_console.file,
+            )
         raise ExecutionError
 
 
@@ -76,18 +82,18 @@ def sync_current():
     return _pull_current(repo_path)
 
 
-def sync_repo(repo_path: str, current: bool = False, *, log=print):
+def sync_repo(repo_path: str, current: bool = False):
     if not Path(repo_path).is_dir():
         raise IsNotDirectory(f"Provided path {repo_path} is not a directory.")
     _check_if_git(repo_path)
-    log(f"INFO: Synching repo: {repo_path}")
+    print(f"INFO: Synching repo: {repo_path}")
     # TODO: fetch output and send to file log
     try:
         if not current:
             _fetch(repo_path)
             main_branch = _find_main(repo_path)
             checkout = _execute(["git", "checkout", main_branch], work_dir=repo_path)
-            log("[green]SUCCESS:[/green] checkout to main") if checkout.returncode == 0 else log(
+            print("[green]SUCCESS:[/green] checkout to main") if checkout.returncode == 0 else print(
                 "[red]ERROR:[/red] failed checkout", checkout.stderr
             )
             result = _execute(["git", "pull", "origin", main_branch], work_dir=repo_path)
@@ -96,10 +102,10 @@ def sync_repo(repo_path: str, current: bool = False, *, log=print):
         if result.returncode != 0:
             raise ExecutionError(result.stderr)
         else:
-            log("[green]SUCCESS:[/green] Repo was synched")
+            print("[green]SUCCESS:[/green] Repo was synched")
 
     except ExecutionError:
-        log(f"[yellow]WARNING:[/yellow] Skipping: {repo_path}")
+        print(f"[yellow]WARNING:[/yellow] Skipping: {repo_path}")
 
 
 def send(message):

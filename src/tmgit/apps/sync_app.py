@@ -1,10 +1,9 @@
 import subprocess
-import sys
 
 from pathlib import Path
 from typer import Typer
 from rich import print
-from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn
+from rich.progress import track
 
 from tmgit.apps.config import load_config
 from tmgit.helpers.constants import HELP_SYNC_CURRENT, HELP_SYNC_REPO, HELP_SYNC_WS
@@ -38,34 +37,19 @@ def ws(name: str):
             return
         count = len(repo_list)
         noun = "directory" if count == 1 else "directories"
-        label = f"Checking {count} {noun}"
-        terminal = err_console.is_terminal and not err_console.is_dumb_terminal
-        if not terminal:
-            err_console.print(label)
-        # Use Rich's tracker and its own console for terminal log lines. Keep
-        # redirected stdout separate so status can still be logged to a file.
-        log = err_console.print if terminal and sys.stdout.isatty() else print
-        with Progress(
-            TextColumn("{task.description}", markup=False),
-            BarColumn(),
-            MofNCompleteColumn(),
-            console=err_console,
-            auto_refresh=False,
-            redirect_stdout=sys.stdout.isatty(),
-            disable=not terminal,
-        ) as progress:
-            task = progress.add_task(label, total=count)
-            for repo_path in progress.track(repo_list, task_id=task):
-                progress.update(task, description=f"{label}: {Path(repo_path).name}", refresh=True)
-                try:
-                    sync_repo(repo_path, log=log)
-                except IsNotDirectory:
-                    log(f"[yellow]WARNING[/yellow]: path {repo_path} is not a directory.")
-                    log(f"INFO: Ignoring {repo_path}")
-                except IsNotGitRepository:
-                    log(f"[yellow]WARNING[/yellow]: path {repo_path} is not a git repository.")
-                    log(f"INFO: Ignoring {repo_path}")
-            progress.update(task, description=label, refresh=True)
+        for repo_path in track(repo_list, description=f"Checking {count} {noun}"):
+            try:
+                sync_repo(repo_path)
+            except IsNotDirectory:
+                print(
+                    f"[yellow]WARNING[/yellow]: path {repo_path} is not a directory."
+                )
+                print(f"INFO: Ignoring {repo_path}")
+            except IsNotGitRepository:
+                print(
+                    f"[yellow]WARNING[/yellow]: path {repo_path} is not a git repository."
+                )
+                print(f"INFO: Ignoring {repo_path}")
         return
     err_console.print("ERROR: name doesn't exist")
     exit(1)
