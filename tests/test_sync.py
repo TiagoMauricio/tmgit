@@ -65,3 +65,17 @@ class SyncTests(unittest.TestCase):
                 git.sync_repo(repo, current=True)
 
             execute.assert_not_called()
+
+
+class SyncWsTests(unittest.TestCase):
+    def test_ws_with_missing_directory_exits_with_error(self):
+        from typer.testing import CliRunner
+
+        from tmgit.apps import sync_app
+
+        missing = str(Path(tempfile.gettempdir(), "tmgit-does-not-exist").resolve())
+        with patch.object(sync_app, "load_config", return_value={"test": missing}):
+            result = CliRunner().invoke(sync_app.app, ["ws", "test"])
+
+        self.assertEqual(result.exit_code, 1)
+        self.assertNotIsInstance(result.exception, ValueError)

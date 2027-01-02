@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- `tmgit sync ws` now reports an error instead of crashing when the workspace directory does not exist.
 - `tmgit sync current` now pulls the checked-out branch from origin and skips detached HEADs.
 - `tmgit sync repo` and `tmgit sync current` now run `git fetch origin` before updating the branch.
 - `tmgit send -m` now explains how to push existing commits when there are no tracked changes, including when only untracked files are present.
