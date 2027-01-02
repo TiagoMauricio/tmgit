@@ -54,6 +54,13 @@ class WorkspaceProgressTests(unittest.TestCase):
                 self.assertTrue(output.getvalue().rstrip().split("\n")[-1].endswith(name))
                 self.assertFalse(output.getvalue().endswith("\n"))
                 print(f"Trying: {name}")
+                # Status is visible immediately (not buffered until the repo
+                # finishes), and the current progress frame is still live.
+                self.assertIn(f"Trying: {name}\n", output.getvalue())
+                self.assertTrue(output.getvalue().rstrip().split("\n")[-1].endswith(name))
+                print(f"Error detail: {name}", file=sys.stderr)
+                self.assertIn(f"Error detail: {name}\n", output.getvalue())
+                self.assertTrue(output.getvalue().rstrip().split("\n")[-1].endswith(name))
                 if len(attempts) == 1:
                     raise sync_app.IsNotGitRepository()
                 if len(attempts) == 2:
@@ -70,8 +77,8 @@ class WorkspaceProgressTests(unittest.TestCase):
                 self.assertIn(f"Trying: {name}", rows)
             self.assertIn("3/3", output.getvalue())
             self.assertNotIn("Checking directory", output.getvalue())
-            self.assertIn("not a git repository", output.getvalue())
-            self.assertIn("not a directory", output.getvalue())
+            self.assertIn("not a git repository", " ".join(output.getvalue().split()))
+            self.assertIn("not a directory", " ".join(output.getvalue().split()))
 
     def test_redirected_progress_preserves_stdout_and_counts_skips(self):
         with tempfile.TemporaryDirectory() as root, redirect_stderr(io.StringIO()) as error, redirect_stdout(io.StringIO()) as output:
@@ -95,19 +102,35 @@ class WorkspaceProgressTests(unittest.TestCase):
             self.assertEqual(error.getvalue().count("Checking 3 directories"), 1)
             self.assertNotIn("\r", error.getvalue())
             self.assertNotIn("Checking", output.getvalue())
-            self.assertIn("not a git repository", output.getvalue())
-            self.assertIn("not a directory", output.getvalue())
+            self.assertIn("not a git repository", " ".join(output.getvalue().split()))
+            self.assertIn("not a directory", " ".join(output.getvalue().split()))
             for name in attempts:
                 self.assertIn(f"Trying: {name}", output.getvalue())
 
     def test_terminal_logs_preserve_stream_order(self):
         terminal = TerminalOutput()
         with redirect_stdout(terminal), redirect_stderr(terminal):
-            with sync_app._workspace_logs():
+            progress = sync_app._WorkspaceProgress(terminal)
+            with sync_app._workspace_logs(progress):
                 self.assertTrue(sys.stdout.isatty())
                 print("git error", file=sys.stderr)
                 print("skipping")
         self.assertTrue(terminal.getvalue().endswith("git error\nskipping\n"))
+
+    def test_redirected_stdout_does_not_disturb_terminal_progress(self):
+        terminal = TerminalOutput()
+        output = io.StringIO()
+        with redirect_stdout(output), redirect_stderr(terminal):
+            progress = sync_app._WorkspaceProgress(terminal)
+            progress.write("\rChecking 1 directory 0/1 repo")
+            frame = terminal.getvalue()
+            with sync_app._workspace_logs(progress):
+                print("status")
+                self.assertEqual(output.getvalue(), "status\n")
+                self.assertEqual(terminal.getvalue(), frame)
+                print("error", file=sys.stderr)
+                self.assertTrue(terminal.getvalue().endswith(frame))
+                self.assertIn("error\n", terminal.getvalue())
 
     def test_empty_workspace(self):
         with tempfile.TemporaryDirectory() as root, redirect_stderr(io.StringIO()) as output:

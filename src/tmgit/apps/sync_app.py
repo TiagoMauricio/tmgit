@@ -3,7 +3,7 @@ import sys
 
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from pathlib import Path
-from typer import Typer, echo, progressbar
+from typer import Typer, progressbar
 from rich import print
 
 from tmgit.apps.config import load_config
@@ -14,38 +14,76 @@ from tmgit.helpers.git_operations import err_console, sync_repo
 app: Typer = Typer(no_args_is_help=True)
 
 
+class _WorkspaceProgress:
+    """Keep Typer's latest frame separate from ordinary output."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.frame = ""
+
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
+
+    def write(self, text):
+        if "\n" in text:
+            self.frame = ""
+        elif "\r" in text:
+            self.frame = text
+        return self.stream.write(text)
+
+    def write_logs(self, messages):
+        if self.frame:
+            self.stream.write("\r\033[2K")
+            self.stream.flush()
+        for stream, text in messages:
+            stream.write(text)
+            stream.flush()
+        if self.frame:
+            self.stream.write(self.frame)
+            self.stream.flush()
+
+
 @contextmanager
-def _workspace_logs():
-    if not sys.stderr.isatty():
+def _workspace_logs(progress):
+    if not progress.isatty():
         yield
         return
 
-    # Keep the bar visible while Git runs. Erase it before replaying this
-    # directory's messages; Typer draws the next frame below the logs.
+    # Keep complete log lines out of the progress frame. Restore the same
+    # frame immediately after each line, even while the current repo runs.
     messages = []
 
     class LogStream:
         def __init__(self, stream):
             self.stream = stream
 
-        def isatty(self):
-            return self.stream.isatty()
+        def __getattr__(self, name):
+            return getattr(self.stream, name)
 
         def write(self, text):
-            messages.append((self.stream, text))
+            if not self.stream.isatty():
+                return self.stream.write(text)
+            end = text.rfind("\n") + 1
+            if end:
+                messages.append((self.stream, text[:end]))
+                progress.write_logs(messages)
+                messages.clear()
+            if text[end:]:
+                messages.append((self.stream, text[end:]))
             return len(text)
 
         def flush(self):
-            pass
+            self.stream.flush()
 
     try:
         with redirect_stdout(LogStream(sys.stdout)), redirect_stderr(LogStream(sys.stderr)):
             yield
     finally:
-        echo("\r\033[2K", file=sys.stderr, nl=False, color=True)
-        for stream, text in messages:
-            stream.write(text)
-            stream.flush()
+        if messages:
+            # A partial terminal log must finish its line before restoring
+            # the progress frame. Redirected output is passed through as-is.
+            messages.append((messages[-1][0], "\n"))
+            progress.write_logs(messages)
 
 
 # TODO:
@@ -68,16 +106,17 @@ def ws(name: str):
             return
         count = len(repo_list)
         noun = "directory" if count == 1 else "directories"
+        progress = _WorkspaceProgress(sys.stderr)
         with progressbar(
             repo_list,
             label=f"Checking {count} {noun}",
             show_pos=True,
             width=0,
             item_show_func=lambda path: Path(path).name if path is not None else None,
-            file=sys.stderr,
+            file=progress,
         ) as directories:
             for repo_path in directories:
-                with _workspace_logs():
+                with _workspace_logs(progress):
                     try:
                         sync_repo(repo_path)
                     except IsNotDirectory:
