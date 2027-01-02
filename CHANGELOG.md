@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- `tmgit sync ws` now shows a Rich progress bar for the workspace directories, including those that are skipped.
 - Fixed `tmgit sync repo` truncating remote default branch names that contain slashes, such as `release/stable`.
 - `tmgit sync current` now pulls the checked-out branch from origin and skips detached HEADs.
 - `tmgit sync repo` and `tmgit sync current` now run `git fetch origin` before updating the branch.

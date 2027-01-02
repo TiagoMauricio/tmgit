@@ -3,6 +3,7 @@ import subprocess
 from pathlib import Path
 from typer import Typer
 from rich import print
+from rich.progress import track
 
 from tmgit.apps.config import load_config
 from tmgit.helpers.constants import HELP_SYNC_CURRENT, HELP_SYNC_REPO, HELP_SYNC_WS
@@ -13,7 +14,6 @@ app: Typer = Typer(no_args_is_help=True)
 
 
 # TODO:
-# - build progress bar
 # - move git operations to its own app, extract generic functions, keep private ones
 @app.command(help=HELP_SYNC_WS)
 def ws(name: str):
@@ -32,7 +32,12 @@ def ws(name: str):
         # Remove the directory itself and usual empty string at the end
         repo_list.remove(ws_location)
         repo_list.remove("")
-        for repo_path in repo_list:
+        if not repo_list:
+            err_console.print("No directories to sync.")
+            return
+        count = len(repo_list)
+        noun = "directory" if count == 1 else "directories"
+        for repo_path in track(repo_list, description=f"Checking {count} {noun}"):
             try:
                 sync_repo(repo_path)
             except IsNotDirectory:

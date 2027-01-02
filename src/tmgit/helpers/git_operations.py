@@ -1,8 +1,10 @@
 import subprocess
+import sys
 from pathlib import Path
 
 from rich import print
 from rich.console import Console
+from typer import secho
 
 from tmgit.helpers.exceptions import ExecutionError, IsNotDirectory, IsNotGitRepository
 
@@ -19,7 +21,11 @@ def _execute(command_list: list, work_dir: str | None = str(Path.cwd())):
         # print(result.stdout)
         return result
     else:
-        err_console.print(f"[red]{result.stderr}[/red]")
+        if result.stderr:
+            secho(
+                result.stderr, err=True, fg="red", nl=not result.stderr.endswith("\n"),
+                file=sys.stderr if sys.stderr.isatty() else err_console.file,
+            )
         raise ExecutionError
 
 

@@ -1,11 +1,14 @@
+import io
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import call, patch
 
+from tmgit.apps import sync_app
 from tmgit.helpers import git_operations as git
 
 
@@ -107,3 +110,36 @@ class SyncTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(run_git("branch", "--show-current", cwd=local), branch)
                 self.assertEqual((local / "data.txt").read_text(), "updated\n")
+
+
+class WorkspaceProgressTests(unittest.TestCase):
+    def test_tracks_every_directory_including_skipped_ones(self):
+        with tempfile.TemporaryDirectory() as root, redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()):
+            for name in ("first", "two words", "last"):
+                (Path(root) / name).mkdir()
+
+            attempts = []
+
+            def attempt(path):
+                attempts.append(Path(path).name)
+                if len(attempts) == 1:
+                    raise sync_app.IsNotGitRepository()
+                if len(attempts) == 2:
+                    raise sync_app.IsNotDirectory()
+
+            with patch.object(sync_app, "load_config", return_value={"demo": root}), \
+                    patch.object(sync_app, "sync_repo", side_effect=attempt):
+                sync_app.ws("demo")
+            self.assertEqual(output.getvalue().count("Checking 3 directories"), 1)
+            self.assertIn("100%", output.getvalue())
+            self.assertCountEqual(attempts, ["first", "two words", "last"])
+            self.assertIn("not a git repository", " ".join(output.getvalue().split()))
+            self.assertIn("not a directory", " ".join(output.getvalue().split()))
+
+    def test_empty_workspace(self):
+        with tempfile.TemporaryDirectory() as root, redirect_stderr(io.StringIO()) as output:
+            with patch.object(sync_app, "load_config", return_value={"demo": root}), \
+                    patch.object(sync_app, "sync_repo") as sync:
+                sync_app.ws("demo")
+            sync.assert_not_called()
+            self.assertIn("No directories to sync.", output.getvalue())
